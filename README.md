@@ -58,7 +58,7 @@ cd terraform-jamfpro-series
 
 In Jamf Pro, go to **Settings > System > API roles and clients**.
 
-Create a role with the privileges listed [below](#api-privileges), then a client that uses it. Set the access token lifetime to 1800 seconds. Five minutes or less won't work, because the provider asks for a new token five minutes before the old one runs out.
+Create a role with the privileges listed [below](#api-privileges), then a client that uses it. Set the access token lifetime to 900 seconds. Five minutes or less won't work, because the provider asks for a new token five minutes before the old one runs out.
 
 **4. Save the client ID and secret in your Keychain**
 
