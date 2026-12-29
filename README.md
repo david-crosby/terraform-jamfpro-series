@@ -97,6 +97,7 @@ Start with only what you need, and add more as you go.
 | Episode | Create, Read, Update and Delete on |
 |---|---|
 | `ep01` | Categories |
+| `ep02` | Scripts, Computer Extension Attributes |
 
 ## If something goes wrong
 
