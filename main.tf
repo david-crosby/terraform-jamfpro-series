@@ -22,3 +22,11 @@ resource "jamfpro_computer_extension_attribute" "deployment_ring" {
   inventory_display_type = "GENERAL"
   data_type              = "STRING"
 }
+
+# Built by hand in the console, then adopted with an import block in episode 3
+resource "jamfpro_script" "flush_dns_cache" {
+  name            = "Flush DNS Cache"
+  category_id     = jamfpro_category.terraform_managed.id
+  priority        = "AFTER"
+  script_contents = file("${path.module}/scripts/flush-dns-cache.zsh")
+}
