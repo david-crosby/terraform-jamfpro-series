@@ -44,3 +44,33 @@ resource "jamfpro_smart_computer_group_v3" "ring" {
     value       = each.value
   }
 }
+
+locals {
+  # Widen a rollout by adding the next ring here, so every promotion is a reviewable one-line change
+  rename_policy_rings = ["Ring 0 - IT"]
+}
+
+resource "jamfpro_policy" "rename_computer_to_serial" {
+  name            = "Rename Computer to Serial"
+  enabled         = true
+  category_id     = jamfpro_category.terraform_managed.id
+  frequency       = "Once per computer"
+  trigger_checkin = true
+
+  scope {
+    all_computers      = false
+    computer_group_ids = [for ring in local.rename_policy_rings : jamfpro_smart_computer_group_v3.ring[ring].id]
+  }
+
+  payloads {
+    scripts {
+      id         = jamfpro_script.rename_computer_to_serial.id
+      priority   = "After"
+      parameter4 = "LAB"
+    }
+
+    maintenance {
+      recon = true
+    }
+  }
+}
