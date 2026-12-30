@@ -30,3 +30,17 @@ resource "jamfpro_script" "flush_dns_cache" {
   priority        = "AFTER"
   script_contents = file("${path.module}/scripts/flush-dns-cache.zsh")
 }
+
+resource "jamfpro_smart_computer_group_v3" "ring" {
+  for_each = toset(var.deployment_rings)
+
+  name        = "Deployment Ring: ${each.value}"
+  description = "Macs in ${each.value}. Managed by Terraform."
+
+  criteria {
+    name        = jamfpro_computer_extension_attribute.deployment_ring.name
+    priority    = 0
+    search_type = "is"
+    value       = each.value
+  }
+}
