@@ -47,7 +47,7 @@ resource "jamfpro_smart_computer_group_v3" "ring" {
 
 locals {
   # Widen a rollout by adding the next ring here, so every promotion is a reviewable one-line change
-  rename_policy_rings = ["Ring 0 - IT"]
+  rename_policy_rings = ["Ring 0 - IT", "Ring 1 - Early Adopters"]
 }
 
 resource "jamfpro_policy" "rename_computer_to_serial" {
