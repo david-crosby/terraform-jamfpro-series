@@ -36,7 +36,7 @@ Each episode has a tag, so you can see the code exactly as it was at the end of 
 
 - A Mac with [Homebrew](https://brew.sh)
 - Terraform 1.13 or later
-- A test Jamf Pro instance, with permission to create API roles and clients
+- A test Jamf Pro instance, with permission to create API roles and clients. Episode 4 onwards needs Jamf Pro 11.28 or later
 
 ## Getting started
 
@@ -98,6 +98,7 @@ Start with only what you need, and add more as you go.
 |---|---|
 | `ep01` | Categories |
 | `ep02` | Scripts, Computer Extension Attributes |
+| `ep04` | Smart Computer Groups, Policies, macOS Configuration Profiles |
 
 ## If something goes wrong
 
@@ -107,6 +108,7 @@ Start with only what you need, and add more as you go.
 | Terraform asks you to type in values | You may have copied the full example from the provider docs. The provider block here is empty on purpose. |
 | An error about the auth method | Your settings haven't loaded. Run `source ./env.zsh`. |
 | `401 Unauthorized` | The client is disabled, or the ID or secret in your Keychain is wrong. |
+| `403` with `INVALID_PRIVILEGE` | The API role is missing a privilege. Check the table above. |
 
 Still stuck? Leave a comment on the video. For problems with the provider itself, ask in the Slack channel above.
 
