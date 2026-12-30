@@ -74,3 +74,20 @@ resource "jamfpro_policy" "rename_computer_to_serial" {
     }
   }
 }
+
+# The provider only compares cleanly with profiles Jamf Pro generated, so this one was built in the console first
+resource "jamfpro_macos_configuration_profile_plist" "login_window_message" {
+  name                = "Login Window Message"
+  description         = "Managed by Terraform."
+  category_id         = jamfpro_category.terraform_managed.id
+  level               = "System"
+  distribution_method = "Install Automatically"
+  redeploy_on_update  = "Newly Assigned"
+  user_removable      = false
+  payloads            = file("${path.module}/profiles/login-window-message.mobileconfig")
+
+  scope {
+    all_computers      = false
+    computer_group_ids = [jamfpro_smart_computer_group_v3.ring["Ring 0 - IT"].id]
+  }
+}
