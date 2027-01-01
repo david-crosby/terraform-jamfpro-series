@@ -90,6 +90,49 @@ macOS asks before it reads each Keychain item. Click **Allow**, not **Always All
 
 `-parallelism=1` makes one change at a time, which is more reliable with Jamf Pro.
 
+These steps are for episodes 1 to 4. Episode 5 moves things around, so read the next section too.
+
+## From episode 5
+
+The code is now in folders, and state lives in [HCP Terraform](https://app.terraform.io). The free tier is enough.
+
+| Folder | What's in it |
+|---|---|
+| `modules/` | Building blocks you can use again. `scripted_policy` makes a script and the policy that runs it |
+| `envs/sandbox/` | One Jamf Pro instance, with its own state. Run Terraform from here |
+| `scripts/` and `profiles/` | Files that every environment shares |
+
+**1. Move into the environment folder**
+
+```zsh
+cd envs/sandbox
+cp env.zsh.example env.zsh
+```
+
+Add your Jamf Pro address to `env.zsh`, as before. If you've been following along with your own state file, move it into this folder too, or Terraform will try to make everything again.
+
+**2. Connect to HCP Terraform**
+
+Create a free account and an organisation. In `cloud.tf`, change `plan-and-apply` to the name of yours. Then:
+
+```zsh
+terraform login
+terraform init
+```
+
+Say `yes` if it offers to migrate your existing state.
+
+**3. Keep the runs on your Mac**
+
+In HCP Terraform, open the `jamfpro-sandbox` workspace and go to **Settings > General**. Under **Execution mode**, choose **Local (custom)** and save. HCP Terraform then only looks after your state, and never sees your Jamf Pro credentials.
+
+**4. Run it**
+
+```zsh
+source ./env.zsh
+terraform plan -parallelism=1
+```
+
 ## API privileges
 
 Start with only what you need, and add more as you go.
@@ -109,6 +152,8 @@ Start with only what you need, and add more as you go.
 | An error about the auth method | Your settings haven't loaded. Run `source ./env.zsh`. |
 | `401 Unauthorized` | The client is disabled, or the ID or secret in your Keychain is wrong. |
 | `403` with `INVALID_PRIVILEGE` | The API role is missing a privilege. Check the table above. |
+| `Custom parallelism values are currently not supported` | The HCP Terraform workspace is still on Remote. Set **Execution mode** to **Local (custom)**. |
+| The plan wants to create everything again | Terraform can't see your state. Check you're in the right folder, and that your state came with you. |
 
 Still stuck? Leave a comment on the video. For problems with the provider itself, ask in the Slack channel above.
 
