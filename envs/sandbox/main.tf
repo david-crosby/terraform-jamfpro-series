@@ -3,16 +3,6 @@ resource "jamfpro_category" "terraform_managed" {
   priority = 9
 }
 
-resource "jamfpro_script" "rename_computer_to_serial" {
-  name            = "Rename Computer to Serial"
-  category_id     = jamfpro_category.terraform_managed.id
-  priority        = "AFTER"
-  script_contents = file("${path.module}/scripts/rename-computer-to-serial.zsh")
-  info            = "Sets the computer name to PREFIX-SERIAL."
-  notes           = "Managed by Terraform. Edit in Git, not in Jamf Pro."
-  parameter4      = "Name prefix (defaults to MAC)"
-}
-
 resource "jamfpro_computer_extension_attribute" "deployment_ring" {
   name                   = "Deployment Ring"
   description            = "Which ring this Mac receives changes in. Managed by Terraform."
@@ -28,7 +18,7 @@ resource "jamfpro_script" "flush_dns_cache" {
   name            = "Flush DNS Cache"
   category_id     = jamfpro_category.terraform_managed.id
   priority        = "AFTER"
-  script_contents = file("${path.module}/scripts/flush-dns-cache.zsh")
+  script_contents = file("${path.module}/../../scripts/flush-dns-cache.zsh")
 }
 
 resource "jamfpro_smart_computer_group_v3" "ring" {
@@ -50,29 +40,16 @@ locals {
   rename_policy_rings = ["Ring 0 - IT", "Ring 1 - Early Adopters"]
 }
 
-resource "jamfpro_policy" "rename_computer_to_serial" {
-  name            = "Rename Computer to Serial"
-  enabled         = true
-  category_id     = jamfpro_category.terraform_managed.id
-  frequency       = "Once per computer"
-  trigger_checkin = true
+module "rename_computer_to_serial" {
+  source = "../../modules/scripted_policy"
 
-  scope {
-    all_computers      = false
-    computer_group_ids = [for ring in local.rename_policy_rings : jamfpro_smart_computer_group_v3.ring[ring].id]
-  }
-
-  payloads {
-    scripts {
-      id         = jamfpro_script.rename_computer_to_serial.id
-      priority   = "After"
-      parameter4 = "LAB"
-    }
-
-    maintenance {
-      recon = true
-    }
-  }
+  name             = "Rename Computer to Serial"
+  script_contents  = file("${path.module}/../../scripts/rename-computer-to-serial.zsh")
+  category_id      = jamfpro_category.terraform_managed.id
+  scope_group_ids  = [for ring in local.rename_policy_rings : jamfpro_smart_computer_group_v3.ring[ring].id]
+  info             = "Sets the computer name to PREFIX-SERIAL."
+  parameter4_label = "Name prefix (defaults to MAC)"
+  parameter4       = "LAB"
 }
 
 # The provider only compares cleanly with profiles Jamf Pro generated, so this one was built in the console first
@@ -84,7 +61,7 @@ resource "jamfpro_macos_configuration_profile_plist" "login_window_message" {
   distribution_method = "Install Automatically"
   redeploy_on_update  = "Newly Assigned"
   user_removable      = false
-  payloads            = file("${path.module}/profiles/login-window-message.mobileconfig")
+  payloads            = file("${path.module}/../../profiles/login-window-message.mobileconfig")
 
   scope {
     all_computers      = false

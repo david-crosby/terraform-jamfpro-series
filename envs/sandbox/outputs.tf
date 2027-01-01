@@ -1,6 +1,6 @@
 output "rename_script_id" {
   description = "Jamf Pro ID of the rename script, handy when checking things in the console."
-  value       = jamfpro_script.rename_computer_to_serial.id
+  value       = module.rename_computer_to_serial.script_id
 }
 
 output "deployment_ring_ea_id" {
