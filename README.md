@@ -133,6 +133,51 @@ source ./env.zsh
 terraform plan -parallelism=1
 ```
 
+## From episode 6
+
+GitHub Actions now runs Terraform for you. You need your own copy of this repo on GitHub, and the HCP Terraform set-up from episode 5.
+
+| Workflow | When it runs | What it does |
+|---|---|---|
+| `terraform.yml` | On a pull request | Checks the code and shows you the plan |
+| `terraform.yml` | After a merge to `main` | Waits for your approval, then applies |
+| `drift.yml` | Weekdays at 06:17 UTC, or when you start it | Fails if Jamf Pro no longer matches the code |
+
+**1. Make a second API client**
+
+In Jamf Pro, add a client called `Terraform CI` with the same role and a 900 second token lifetime. If you ever need to cut the pipeline off, yours keeps working.
+
+**2. Make an HCP Terraform token**
+
+In your organisation, go to **Settings > API tokens > Team tokens** and create one with an expiry date.
+
+**3. Add four secrets**
+
+In GitHub, go to **Settings > Secrets and variables > Actions** and add these as repository secrets. The names have to match exactly.
+
+| Secret | Value |
+|---|---|
+| `JAMFPRO_INSTANCE_FQDN` | Your Jamf Pro address, with `https://` on the front |
+| `JAMFPRO_CLIENT_ID` | The client ID from step 1 |
+| `JAMFPRO_CLIENT_SECRET` | The client secret from step 1 |
+| `TF_API_TOKEN` | The token from step 2 |
+
+**4. Make the approval step**
+
+Go to **Settings > Environments** and create one called `sandbox`.
+
+- Turn on **Required reviewers** and add yourself
+- Turn off **Allow administrators to bypass configured protection rules**
+- Limit **Deployment branches and tags** to `main`
+
+On GitHub's Free, Pro and Team plans, required reviewers only work on public repos. In a private repo on those plans, a merge applies straight away. Anyone can read a public repo's logs, so never print anything private in a workflow.
+
+**5. Protect `main`**
+
+Open a pull request first, so the `plan` check has run once. Then go to **Settings > Rulesets**, create a branch ruleset for the default branch, and set it to **Active**. Require a pull request, and require the `plan` check to pass.
+
+Working alone, leave the required approvals at 0, as you can't approve your own pull request. In a team, set it to 1 and turn on **Prevent self-review** in the environment.
+
 ## API privileges
 
 Start with only what you need, and add more as you go.
@@ -153,6 +198,10 @@ Start with only what you need, and add more as you go.
 | `401 Unauthorized` | The client is disabled, or the ID or secret in your Keychain is wrong. |
 | `403` with `INVALID_PRIVILEGE` | The API role is missing a privilege. Check the table above. |
 | `Custom parallelism values are currently not supported` | The HCP Terraform workspace is still on Remote. Set **Execution mode** to **Local (custom)**. |
+| `client_secret must be provided` in GitHub | A secret is missing, or its name is spelt differently in the workflow. In the log, a secret that loaded shows as `***` and one that didn't is blank. |
+| The plan fails at **Check formatting** | Run `terraform fmt -recursive` and push again. |
+| Init in GitHub says it changed the lock file | It only has your Mac's checksum. In `envs/sandbox`, run `terraform providers lock -platform=darwin_arm64 -platform=linux_amd64` and commit it. |
+| The apply changed more than the pull request showed | Something changed in Jamf Pro in between. Apply makes a fresh plan, so approve soon after you merge. |
 | The plan wants to create everything again | Terraform can't see your state. Check you're in the right folder, and that your state came with you. |
 
 Still stuck? Leave a comment on the video. For problems with the provider itself, ask in the Slack channel above.
