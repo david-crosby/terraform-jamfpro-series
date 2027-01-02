@@ -6,6 +6,7 @@ provider "registry.terraform.io/deploymenttheory/jamfpro" {
   constraints = "~> 0.43.0"
   hashes = [
     "h1:NO7aS426p1CcJ03FzEgTVaCi3TWxVkU5tY3FnW4hsbg=",
+    "h1:ZLC5P5NMDKrHp9Im99HAz418GdEDhb1lkJ76I5aW1bw=",
     "zh:12c3c064c7bf9b0428852881f970522f40074878932f9c4ae7a801ec7fb6d892",
     "zh:26265b38f122f44d9d65d72798af81bbd170968749bb41a3adb75d032eb93d9c",
     "zh:357c71036f0e7f8879a3e25e6fe2e49811565e6d6dc9f5419a02f329702b97fa",
