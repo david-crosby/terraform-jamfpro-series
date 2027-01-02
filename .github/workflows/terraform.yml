@@ -1,0 +1,89 @@
+name: Terraform sandbox
+
+on:
+  # No path filter here, because a required check that never runs blocks the merge
+  pull_request:
+  push:
+    branches: [main]
+    paths:
+      - "envs/sandbox/**"
+      - "modules/**"
+      - "scripts/**"
+      - "profiles/**"
+
+permissions:
+  contents: read
+
+env:
+  JAMFPRO_AUTH_METHOD: oauth2
+  JAMFPRO_INSTANCE_FQDN: ${{ secrets.JAMFPRO_INSTANCE_FQDN }}
+  JAMFPRO_CLIENT_ID: ${{ secrets.JAMFPRO_CLIENT_ID }}
+  JAMFPRO_CLIENT_SECRET: ${{ secrets.JAMFPRO_CLIENT_SECRET }}
+
+defaults:
+  run:
+    working-directory: envs/sandbox
+
+jobs:
+  plan:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # GitHub only hides the exact text of a secret, and errors can show the address without https://
+      - name: Hide the Jamf Pro address
+        run: echo "::add-mask::${JAMFPRO_INSTANCE_FQDN#https://}"
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: "1.17.3"
+          terraform_wrapper: false
+          cli_config_credentials_token: ${{ secrets.TF_API_TOKEN }}
+
+      - name: Check formatting
+        run: terraform fmt -check -recursive ../..
+
+      - name: Init
+        run: terraform init -input=false
+
+      - name: Validate
+        run: terraform validate
+
+      - name: Plan
+        run: terraform plan -input=false -parallelism=1 -lock-timeout=5m -no-color -out=tfplan
+
+      - name: Show the plan in the run summary
+        run: |
+          {
+            echo '## Terraform plan'
+            echo '```'
+            terraform show -no-color tfplan
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  apply:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    environment: sandbox
+    # Only applies queue behind each other, so a new pull request can't cancel one that's waiting
+    concurrency:
+      group: terraform-sandbox-apply
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Hide the Jamf Pro address
+        run: echo "::add-mask::${JAMFPRO_INSTANCE_FQDN#https://}"
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: "1.17.3"
+          terraform_wrapper: false
+          cli_config_credentials_token: ${{ secrets.TF_API_TOKEN }}
+
+      - name: Init
+        run: terraform init -input=false
+
+      - name: Apply
+        run: terraform apply -input=false -parallelism=1 -lock-timeout=5m -auto-approve
